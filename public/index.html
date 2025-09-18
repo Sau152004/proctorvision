@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProctorVision - Advanced Video Proctoring</title>
+    
+    <!-- Meta Tags -->
+    <meta name="description" content="Advanced AI-powered video proctoring system for secure online interviews and examinations">
+    <meta name="keywords" content="proctoring, video monitoring, AI detection, online interviews, exam security">
+    <meta name="author" content="ProctorVision Team">
+    
+    <!-- Favicon -->
+    <link rel="icon" href="assets/icons/favicon.ico" type="image/x-icon">
+    <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Firebase SDK -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-app-compat.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-auth-compat.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-firestore-compat.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-storage-compat.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.23.0/firebase-functions-compat.min.js"></script>
+    
+    <!-- Third-party Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tensorflow/3.21.0/tf.min.js"></script>
+
+    <!-- TensorFlow.js & FaceMesh Model -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-converter"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgl"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/face-landmarks-detection"></script>
+
+    
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/responsive.css">
+
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="loading-screen">
+        <div class="loading-content">
+            <div class="loading-logo">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <h2>ProctorVision</h2>
+            <p>Initializing secure proctoring system...</p>
+            <div class="loading-progress">
+                <div class="progress-bar" id="loadingProgress"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-screen hidden">
+        <div class="login-card">
+            <div class="login-logo">
+                <i class="fas fa-shield-alt"></i>
+                <h1 class="login-title">ProctorVision</h1>
+                <p class="login-subtitle">Secure Video Proctoring Platform</p>
+            </div>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="email" class="form-label">Email</label>
+                    <input type="email" id="email" class="form-input" placeholder="Enter your email" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" id="password" class="form-input" placeholder="Enter your password" required>
+                </div>
+                
+                <button type="submit" class="login-btn">
+                    <span class="btn-text">Sign In</span>
+                    <div class="loading-spinner hidden"></div>
+                </button>
+            </form>
+            
+            <div class="auth-divider">
+                <span>or continue with</span>
+            </div>
+            
+            <button id="googleSignIn" class="google-btn">
+                <i class="fab fa-google"></i>
+                Sign in with Google
+            </button>
+            
+            <div class="demo-credentials">
+                <p><strong>Demo Account:</strong></p>
+                <p>Email: demo@proctorvision.com</p>
+                <p>Password: demo123</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="mainApp" class="hidden">
+        <header class="header">
+            <div class="container">
+                <div class="header-content">
+                    <div class="logo">
+                        <i class="fas fa-shield-alt"></i>
+                        ProctorVision
+                    </div>
+                    
+                    <div class="status-indicators">
+                        <div class="status-badge" id="systemStatus">
+                            <i class="fas fa-circle"></i>
+                            System Initializing
+                        </div>
+                        <div class="status-badge" id="cameraStatus">
+                            <i class="fas fa-video"></i>
+                            Camera Offline
+                        </div>
+                        <div class="status-badge" id="detectionStatus">
+                            <i class="fas fa-eye-slash"></i>
+                            Waiting
+                        </div>
+                    </div>
+                    
+                    <div class="user-info">
+                        <div class="user-avatar" id="userAvatar">U</div>
+                        <span id="userName">User</span>
+                        <button class="logout-btn" id="logoutBtn">
+                            <i class="fas fa-sign-out-alt"></i>
+                            Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="container">
+            <div class="main-layout">
+                <!-- Video Section -->
+                <section class="video-section">
+                    <div class="video-header">
+                        <h1 class="video-title">Live Interview Monitoring</h1>
+                        <div class="video-controls">
+                            <button class="control-btn" id="recordBtn" title="Start/Stop Recording">
+                                <i class="fas fa-record-vinyl"></i>
+                            </button>
+                            <button class="control-btn" id="fullscreenBtn" title="Toggle Fullscreen">
+                                <i class="fas fa-expand"></i>
+                            </button>
+                            <button class="control-btn" id="settingsBtn" title="Settings">
+                                <i class="fas fa-cog"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Updated Camera Section -->
+                    <div class="video-container">
+                        <video id="cameraFeed" autoplay playsinline style="width:100%; max-width:600px; border-radius:12px; background:#000;"></video>
+
+                        <div class="video-controls" style="margin-top:10px;">
+                            <button class="action-btn" onclick="startDetection()">Start Camera</button>
+                            <button class="action-btn secondary" onclick="stopDetection()">Stop Camera</button>
+                        </div>
+
+                        <div id="detectionStatus" class="status-badge" style="margin-top:10px;">
+                            <i class="fas fa-eye-slash"></i> Waiting
+                        </div>
+                    </div>
+
+                    <div class="video-stats">
+                        <div class="stat-card">
+                            <div class="stat-value" id="sessionDuration">00:00</div>
+                            <div class="stat-label">Session Duration</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="focusLossCount">0</div>
+                            <div class="stat-label">Focus Losses</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="violationCount">0</div>
+                            <div class="stat-label">Violations</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="integrityScore">100%</div>
+                            <div class="stat-label">Integrity Score</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Sidebar -->
+                <aside class="sidebar">
+                    <!-- Candidate Info Panel -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h2 class="panel-title">
+                                <i class="fas fa-user"></i>
+                                Candidate Details
+                            </h2>
+                        </div>
+                        <div class="candidate-info">
+                            <div class="candidate-avatar" id="candidateAvatar">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div class="candidate-details">
+                                <h3 id="candidateName">Loading...</h3>
+                                <p id="candidateEmail">Loading...</p>
+                                <p class="candidate-id" id="candidateId">ID: Loading...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Integrity Score Panel -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h2 class="panel-title">
+                                <i class="fas fa-chart-line"></i>
+                                Integrity Score
+                            </h2>
+                        </div>
+                        <div class="score-display">
+                            <div class="score-circle">
+                                <div class="score-progress" style="--score-percentage: 100%">
+                                    <div class="score-value">100</div>
+                                </div>
+                            </div>
+                            <div class="score-label">Current Integrity Score</div>
+                            <div class="score-interpretation" id="scoreInterpretation">
+                                Excellent - No issues detected
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Event Log Panel -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h2 class="panel-title">
+                                <i class="fas fa-list"></i>
+                                Event Log
+                            </h2>
+                            <div class="panel-actions">
+                                <button class="control-btn" id="clearLogBtn" title="Clear Log">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                <button class="control-btn" id="exportLogBtn" title="Export Log">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="event-log" id="eventLog">
+                            <div class="no-events">
+                                <i class="fas fa-clock"></i>
+                                <p>No events recorded yet</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Report Generation Panel -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h2 class="panel-title">
+                                <i class="fas fa-file-alt"></i>
+                                Generate Report
+                            </h2>
+                        </div>
+                        <div class="report-actions">
+                            <button class="action-btn" id="generatePdfBtn">
+                                <i class="fas fa-file-pdf"></i>
+                                Download PDF Report
+                            </button>
+                            <button class="action-btn secondary" id="generateCsvBtn">
+                                <i class="fas fa-file-csv"></i>
+                                Export CSV Data
+                            </button>
+                            <button class="action-btn secondary" id="saveToCloudBtn">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                Save to Cloud
+                            </button>
+                            <button class="action-btn secondary" id="shareReportBtn">
+                                <i class="fas fa-share"></i>
+                                Share Report
+                            </button>
+                        </div>
+                        <div class="report-info">
+                            <small>Reports include candidate details, session statistics, and complete event logs.</small>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal hidden">
+        <div class="modal-overlay"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Proctoring Settings</h3>
+                <button class="modal-close" id="closeSettingsModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="setting-group">
+                    <label for="detectionSensitivity">Detection Sensitivity</label>
+                    <select id="detectionSensitivity">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <div class="setting-group">
+                    <label for="focusThreshold">Focus Loss Threshold (seconds)</label>
+                    <input type="number" id="focusThreshold" value="5" min="3" max="10">
+                </div>
+                <div class="setting-group">
+                    <label for="noFaceThreshold">No Face Threshold (seconds)</label>
+                    <input type="number" id="noFaceThreshold" value="10" min="5" max="20">
+                </div>
+                <div class="setting-group">
+                    <label>
+                        <input type="checkbox" id="enableAudio" checked>
+                        Enable Audio Detection
+                    </label>
+                </div>
+                <div class="setting-group">
+                    <label>
+                        <input type="checkbox" id="enableNotifications" checked>
+                        Enable Browser Notifications
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="action-btn secondary" id="resetSettings">Reset to Default</button>
+                <button class="action-btn" id="saveSettings">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Files -->
+    <script src="js/firebase-config.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/detection.js"></script>
+    <script src="js/reports.js"></script>
+    <script src="js/app.js"></script>
+
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then((registration) => {
+                        console.log('SW registered: ', registration);
+                    })
+                    .catch((registrationError) => {
+                        console.log('SW registration failed: ', registrationError);
+                    });
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "name": "proctorvision",
+  "version": "1.0.0",
+  "description": "Advanced Video Proctoring System",
+  "main": "index.html",
+  "scripts": {
+    "serve": "firebase serve --only hosting",
+    "deploy": "firebase deploy",
+    "build": "echo 'Build process here'",
+    "test": "echo 'Tests here'"
+  },
+  "keywords": [
+    "proctoring",
+    "video",
+    "ai",
+    "firebase",
+    "education"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "dependencies": {
+    "firebase": "^10.14.1"
+  },
+  "devDependencies": {
+    "live-server": "^1.2.2"
+  }
+}

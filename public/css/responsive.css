@@ -1,0 +1,112 @@
+/* Responsive Design for ProctorVision */
+
+@media (max-width: 1200px) {
+    .main-layout {
+        grid-template-columns: 1fr 300px;
+        gap: var(--spacing-lg);
+    }
+    
+    .container {
+        padding: 0 var(--spacing-md);
+    }
+}
+
+@media (max-width: 768px) {
+    .main-layout {
+        grid-template-columns: 1fr;
+        gap: var(--spacing-md);
+    }
+    
+    .header-content {
+        flex-direction: column;
+        gap: var(--spacing-md);
+    }
+    
+    .status-indicators {
+        flex-wrap: wrap;
+        justify-content: center;
+        order: -1;
+    }
+    
+    .video-stats {
+        grid-template-columns: 1fr 1fr;
+    }
+    
+    .video-section {
+        padding: var(--spacing-md);
+    }
+    
+    .panel {
+        padding: var(--spacing-md);
+    }
+    
+    .login-card {
+        margin: var(--spacing-md);
+        padding: var(--spacing-lg);
+    }
+    
+    .modal-content {
+        margin: var(--spacing-md);
+        max-height: calc(100vh - 2rem);
+    }
+}
+
+@media (max-width: 480px) {
+    .video-stats {
+        grid-template-columns: 1fr;
+    }
+    
+    .video-controls {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .report-actions .action-btn {
+        font-size: 0.875rem;
+        padding: var(--spacing-sm) var(--spacing-md);
+    }
+    
+    .event-item {
+        padding: var(--spacing-sm);
+    }
+    
+    .candidate-info {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .score-circle {
+        width: 100px;
+        height: 100px;
+    }
+    
+    .score-value {
+        font-size: 1.5rem;
+    }
+}
+
+/* Touch Device Optimizations */
+@media (hover: none) and (pointer: coarse) {
+    .control-btn,
+    .action-btn,
+    .login-btn {
+        min-height: 44px;
+        min-width: 44px;
+    }
+    
+    .event-actions {
+        opacity: 1;
+    }
+    
+    .toast {
+        bottom: 20px;
+        top: auto;
+        right: 20px;
+        left: 20px;
+        transform: translateY(100%);
+    }
+    
+    .toast.show {
+        transform: translateY(0);
+    }
+}

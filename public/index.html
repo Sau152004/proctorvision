@@ -10,13 +10,6 @@
     <meta name="keywords" content="proctoring, video monitoring, AI detection, online interviews, exam security">
     <meta name="author" content="ProctorVision Team">
     
-    <!-- Favicon -->
-    <link rel="icon" href="assets/icons/favicon.ico" type="image/x-icon">
-    <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-    
-    <!-- PWA Manifest -->
-    <link rel="manifest" href="manifest.json">
-    
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     
@@ -32,20 +25,72 @@
     
     <!-- Third-party Libraries -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tensorflow/3.21.0/tf.min.js"></script>
-
-    <!-- TensorFlow.js & FaceMesh Model -->
-    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-converter"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgl"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/face-landmarks-detection"></script>
-
     
     <!-- Stylesheets -->
     <link rel="stylesheet" href="css/styles.css">
     <link rel="stylesheet" href="css/components.css">
     <link rel="stylesheet" href="css/responsive.css">
 
+    <style>
+        .camera-controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+
+        .video-placeholder {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-tertiary, #334155);
+            color: var(--text-muted, #64748b);
+        }
+
+        .video-placeholder i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .enable-camera-btn {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border: none;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+
+        .status-loading {
+            background: rgba(99, 102, 241, 0.1);
+            color: #6366f1;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        #videoElement {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 1rem;
+        }
+
+        .video-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+        }
+    </style>
 </head>
 <body>
     <!-- Loading Screen -->
@@ -161,18 +206,25 @@
                         </div>
                     </div>
 
-                    <!-- Updated Camera Section -->
+                    <!-- FIXED VIDEO CONTAINER -->
                     <div class="video-container">
-                        <video id="cameraFeed" autoplay playsinline style="width:100%; max-width:600px; border-radius:12px; background:#000;"></video>
-
-                        <div class="video-controls" style="margin-top:10px;">
-                            <button class="action-btn" onclick="startDetection()">Start Camera</button>
-                            <button class="action-btn secondary" onclick="stopDetection()">Stop Camera</button>
+                        <video id="videoElement" autoplay muted playsinline></video>
+                        <div class="video-overlay" id="videoOverlay"></div>
+                        <div class="video-placeholder" id="videoPlaceholder">
+                            <i class="fas fa-video-slash"></i>
+                            <p>Camera access required</p>
+                            <button class="enable-camera-btn" id="enableCameraBtn" onclick="startDetection()">Enable Camera</button>
                         </div>
+                    </div>
 
-                        <div id="detectionStatus" class="status-badge" style="margin-top:10px;">
-                            <i class="fas fa-eye-slash"></i> Waiting
-                        </div>
+                    <!-- CAMERA CONTROLS -->
+                    <div class="camera-controls">
+                        <button class="action-btn" onclick="startDetection()" id="startCameraBtn">
+                            <i class="fas fa-play"></i> Start Camera
+                        </button>
+                        <button class="action-btn secondary" onclick="stopDetection()" id="stopCameraBtn" disabled>
+                            <i class="fas fa-stop"></i> Stop Camera
+                        </button>
                     </div>
 
                     <div class="video-stats">
@@ -350,24 +402,9 @@
     <!-- JavaScript Files -->
     <script src="js/firebase-config.js"></script>
     <script src="js/utils.js"></script>
-    <script src="js/auth.js"></script>
     <script src="js/detection.js"></script>
+    <script src="js/auth.js"></script>
     <script src="js/reports.js"></script>
     <script src="js/app.js"></script>
-
-    <!-- Service Worker Registration -->
-    <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js')
-                    .then((registration) => {
-                        console.log('SW registered: ', registration);
-                    })
-                    .catch((registrationError) => {
-                        console.log('SW registration failed: ', registrationError);
-                    });
-            });
-        }
-    </script>
 </body>
 </html>

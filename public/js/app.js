@@ -15,7 +15,6 @@ class ProctorVisionApp {
         this.sessionDoc = null;
         this.reportsManager = null;
         this.authManager = null;
-        this.detectionManager = null;
         this.settings = {
             detectionSensitivity: 'medium',
             focusThreshold: 5,
@@ -35,7 +34,6 @@ class ProctorVisionApp {
             // Initialize managers
             this.authManager = new AuthManager(this);
             this.reportsManager = new ReportsManager(this);
-            this.detectionManager = new DetectionManager(this);
             
             // Load settings from localStorage
             this.loadSettings();
@@ -89,10 +87,6 @@ class ProctorVisionApp {
 
         document.getElementById('settingsBtn')?.addEventListener('click', () => {
             this.showSettingsModal();
-        });
-
-        document.getElementById('enableCameraBtn')?.addEventListener('click', () => {
-            this.setupCamera();
         });
 
         // Event log controls
@@ -165,11 +159,8 @@ class ProctorVisionApp {
         // Create new session
         await this.createSession();
         
-        // Setup camera
-        await this.setupCamera();
-        
-        // Start detection
-        this.startDetection();
+        // Initialize system (camera will be started manually)
+        this.initializeSystem();
         
         // Start timer
         this.updateTimer();
@@ -250,49 +241,10 @@ class ProctorVisionApp {
         }
     }
 
-    async setupCamera() {
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({
-                video: {
-                    width: { ideal: 1280 },
-                    height: { ideal: 720 },
-                    frameRate: { ideal: 30 }
-                },
-                audio: this.settings.enableAudio
-            });
-
-            const video = document.getElementById('videoElement');
-            const placeholder = document.getElementById('videoPlaceholder');
-            
-            video.srcObject = stream;
-            video.style.display = 'block';
-            placeholder.style.display = 'none';
-            
-            this.updateStatus('cameraStatus', 'active', 'Camera Online');
-            await this.logEvent('Camera initialized', 'info', 'fas fa-video');
-            
-        } catch (error) {
-            console.error('Camera setup failed:', error);
-            this.updateStatus('cameraStatus', 'error', 'Camera Error');
-            await this.logEvent('Camera access denied', 'error', 'fas fa-video-slash');
-            this.showToast('Camera access is required for proctoring', 'error');
-            
-            // Show placeholder
-            document.getElementById('videoElement').style.display = 'none';
-            document.getElementById('videoPlaceholder').style.display = 'flex';
-        }
-    }
-
-    startDetection() {
-        if (this.detectionInterval) {
-            clearInterval(this.detectionInterval);
-        }
-
-        this.detectionInterval = setInterval(() => {
-            this.detectionManager.runDetection();
-        }, 2000);
-        
-        this.updateStatus('detectionStatus', 'active', 'Detection Running');
+    initializeSystem() {
+        // System is ready - camera will be started manually via detection.js
+        this.updateStatus('systemStatus', 'active', 'System Ready');
+        console.log('System initialized - ready for manual camera start');
     }
 
     async logEvent(message, severity = 'info', icon = 'fas fa-info-circle', timestamp = null) {
@@ -682,7 +634,6 @@ class ProctorVisionApp {
             const icon = severity === 'error' ? '⚠️' : '⚡';
             new Notification(`ProctorVision Alert`, {
                 body: `${icon} ${message}`,
-                icon: '/assets/icons/icon-192.png',
                 tag: severity,
                 requireInteraction: true
             });
@@ -743,16 +694,23 @@ class ProctorVisionApp {
                 console.error('Error ending session:', error);
             }
         }
-        
-        // Clear intervals
-        if (this.detectionInterval) {
-            clearInterval(this.detectionInterval);
-        }
+    }
 
-        // Stop camera stream
-        const video = document.getElementById('videoElement');
-        if (video && video.srcObject) {
-            video.srcObject.getTracks().forEach(track => track.stop());
+    // Test method for camera functionality
+    async testCamera() {
+        try {
+            console.log('Testing camera access...');
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: true,
+                audio: false
+            });
+            
+            console.log('✅ Camera test successful!');
+            stream.getTracks().forEach(track => track.stop()); // Clean up
+            return true;
+        } catch (error) {
+            console.error('❌ Camera test failed:', error);
+            return false;
         }
     }
 
@@ -793,140 +751,6 @@ class ProctorVisionApp {
             return `${hours}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
         }
         return `${minutes}:${secs.toString().padStart(2, '0')}`;
-    }
-}
-
-// Detection Manager Class
-class DetectionManager {
-    constructor(app) {
-        this.app = app;
-        this.lastFaceDetected = Date.now();
-        this.lookingAwayStartTime = null;
-        this.isModelLoaded = false;
-    }
-
-    async loadModels() {
-        try {
-            // Simulate AI model loading
-            await new Promise(resolve => setTimeout(resolve, 2000));
-            this.isModelLoaded = true;
-            await this.app.logEvent('AI models loaded successfully', 'info', 'fas fa-brain');
-        } catch (error) {
-            console.error('Model loading failed:', error);
-            await this.app.logEvent('Model loading failed', 'error', 'fas fa-exclamation-triangle');
-        }
-    }
-
-    runDetection() {
-        this.simulateFaceDetection();
-        this.simulateGazeDetection();
-        this.simulateObjectDetection();
-        this.addDetectionMarkers();
-    }
-
-    simulateFaceDetection() {
-        const scenarios = [
-            { faces: 0, probability: 0.04 },  // No face
-            { faces: 1, probability: 0.88 },  // Normal - one face
-            { faces: 2, probability: 0.06 },  // Multiple faces
-            { faces: 3, probability: 0.02 }   // Many faces
-        ];
-
-        scenarios.forEach(scenario => {
-            if (Math.random() < scenario.probability) {
-                if (scenario.faces === 0) {
-                    this.handleNoFaceDetected();
-                } else if (scenario.faces > 1) {
-                    this.handleMultipleFaces(scenario.faces);
-                } else {
-                    this.lastFaceDetected = Date.now();
-                }
-            }
-        });
-    }
-
-    simulateGazeDetection() {
-        const gazeDirections = ['center', 'left', 'right', 'up', 'down'];
-        const direction = gazeDirections[Math.floor(Math.random() * gazeDirections.length)];
-        
-        if (direction !== 'center' && Math.random() < 0.25) {
-            this.handleFocusLoss(direction);
-        }
-    }
-
-    simulateObjectDetection() {
-        const objects = [
-            { name: 'mobile phone', icon: 'fas fa-mobile-alt', probability: 0.06 },
-            { name: 'book', icon: 'fas fa-book', probability: 0.04 },
-            { name: 'notes/paper', icon: 'fas fa-sticky-note', probability: 0.03 },
-            { name: 'secondary device', icon: 'fas fa-laptop', probability: 0.02 },
-            { name: 'smartwatch', icon: 'fas fa-clock', probability: 0.01 }
-        ];
-
-        objects.forEach(object => {
-            if (Math.random() < object.probability) {
-                this.handleObjectDetected(object.name, object.icon);
-            }
-        });
-    }
-
-    async handleNoFaceDetected() {
-        const timeSinceLastFace = Date.now() - this.lastFaceDetected;
-        if (timeSinceLastFace > this.app.settings.noFaceThreshold * 1000) {
-            await this.app.logEvent('No face detected - candidate may have left', 'warning', 'fas fa-user-slash');
-            this.app.stats.integrityScore = Math.max(0, this.app.stats.integrityScore - 4);
-            this.app.updateStats();
-        }
-    }
-
-    async handleMultipleFaces(count) {
-        await this.app.logEvent(`Multiple faces detected (${count} faces)`, 'error', 'fas fa-users');
-        this.app.stats.violations++;
-        this.app.stats.integrityScore = Math.max(0, this.app.stats.integrityScore - 10);
-        this.app.updateStats();
-    }
-
-    async handleFocusLoss(direction) {
-        await this.app.logEvent(`Focus lost - looking ${direction}`, 'warning', 'fas fa-eye-slash');
-        this.app.stats.focusLosses++;
-        this.app.stats.integrityScore = Math.max(0, this.app.stats.integrityScore - 3);
-        this.app.updateStats();
-    }
-
-    async handleObjectDetected(objectName, icon) {
-        await this.app.logEvent(`Unauthorized object detected: ${objectName}`, 'error', icon);
-        this.app.stats.violations++;
-        this.app.stats.integrityScore = Math.max(0, this.app.stats.integrityScore - 6);
-        this.app.updateStats();
-    }
-
-    addDetectionMarkers() {
-        if (Math.random() < 0.3) {
-            const overlay = document.getElementById('videoOverlay');
-            const marker = document.createElement('div');
-            marker.className = 'detection-marker';
-            
-            const x = Math.random() * 60 + 20;
-            const y = Math.random() * 60 + 20;
-            
-            marker.style.left = x + '%';
-            marker.style.top = y + '%';
-            marker.style.width = '120px';
-            marker.style.height = '80px';
-            
-            const label = document.createElement('div');
-            label.className = 'detection-label';
-            label.textContent = Math.random() > 0.5 ? 'Face Detected' : 'Monitoring';
-            marker.appendChild(label);
-            
-            overlay.appendChild(marker);
-            
-            setTimeout(() => {
-                if (marker.parentNode) {
-                    marker.parentNode.removeChild(marker);
-                }
-            }, 2000);
-        }
     }
 }
 
